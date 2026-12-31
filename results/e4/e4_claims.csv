@@ -1,0 +1,20 @@
+claim,universe,count,of,detail
+C1a-deadband-necessity-violations-native,complete points with c_T = 0,0,1192,violations on N_i=1-only edges: 748 (counted separately; see C5)
+C1b-deadband-necessity-violations-padded,complete points with c_T > 0,3,678,true-fixed dummies can complete below the band
+C2-deadband-insufficient-points,points satisfying 2b_i>=l_i-1 everywhere,101,1220,incomplete despite the dead-band condition
+C3-lattices-with-cheaper-complete-interior,lattices (T1+T2+T3),478,684,"savings x: max 1469367.75, median 3.22"
+C3-hybrid-lattices-with-cheaper-complete-interior,lattices (hybrid cost base),478,684,"savings x: max 23.16, median 2.01"
+C4-lattices-cov50-at-25pct-literals,lattices,356,684,hybrid cost base: 218
+C4-lattices-cov80-at-50pct-literals,lattices,474,684,hybrid cost base: 435
+C5-dead-dial-coverage-varies-on-N1-axis,held-rest chains along N_i=1 axes,0,1128,"session-12 'dial buys nothing' exclusion, measured"
+C6-first-complete-strictly-interior(d=1),d=1 chains,11,283,first-complete beta with ceil((l-1)/2) < beta < l-1
+C9-hybrid-cheapest-complete-at-full-corner,lattices (hybrid cost base),206,684,lattices with every N_i>=2: 206 of 333
+C9-hybrid-cheapest-complete-at-interior,lattices (hybrid cost base),152,684,lattices with every N_i>=2: 126 of 333
+C9-hybrid-cheapest-complete-at-mixed-corner,lattices (hybrid cost base),161,684,lattices with every N_i>=2: 1 of 333
+C9-hybrid-cheapest-complete-at-all-zeros,lattices (hybrid cost base),165,684,lattices with every N_i>=2: 0 of 333
+C9-hybrid-cheaper-complete-point(every N_i>=2),lattices with every N_i>=2 (hybrid cost base),127,333,"savings x: max 3.10, median 1.56"
+C9-hybrid-interior-complete-cheaper-than-full,lattices with some l_i>2 (hybrid cost base),314,382,lattices with every N_i>=2: 126 of 179
+C9-cov50-at-25pct-literals(every N_i>=2),lattices with every N_i>=2,182,333,hybrid cost base: 60
+C9-cov80-at-50pct-literals(every N_i>=2),lattices with every N_i>=2,191,333,hybrid cost base: 140
+C7-padding-changes-lattice-verdicts,T3 lattices with a native T1 companion,7,262,"n_complete: 7 gains, 0 losses, 255 unchanged; max |dcov(full)|=0.0000"
+C8-degenerate-contraction-coverage-mismatch,"paired (shape,k,beta) points",0,3867,"extra literals: min 4, median 46, max 28693"

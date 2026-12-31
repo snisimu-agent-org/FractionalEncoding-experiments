@@ -1,0 +1,29 @@
+cff-version: 1.2.0
+message: >-
+  If you use this software, please cite both the software itself and the
+  paper it accompanies.
+title: >-
+  amk -- a unified generator for Fractional and Approximate At-Most-k SAT
+  encodings
+abstract: >-
+  Reference implementation of the unified encoding family E(T, k_top, beta):
+  CNF generation over admissible trees, exact and sampled coverage
+  measurement, cost metrics, and the E1-E6 experiment drivers, including the
+  regression table that reproduces the published numbers of the encoding
+  line this framework generalizes.
+type: software
+authors:
+  - given-names: Shunji
+    family-names: Nishimura
+    email: s-nishimura@oita-ct.ac.jp
+    orcid: https://orcid.org/0000-0001-6600-5136
+    affiliation: National Institute of Technology, Oita College, Oita, Japan
+license: MIT
+repository-code: https://github.com/snisimu-agent-org/FractionalEncoding-experiments
+keywords:
+  - SAT
+  - cardinality constraints
+  - at-most-k
+  - CNF encoding
+  - fractional encoding
+  - solution coverage

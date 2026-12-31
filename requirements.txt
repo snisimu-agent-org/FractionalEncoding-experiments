@@ -1,0 +1,6 @@
+# Experiment dependencies. Install: pip install -r requirements.txt
+# NB: no [pblib,aiger] extras -- we only use pysat.solvers/pysat.formula, and
+# the extras' C++ builds fail on the cc-web sandbox (observed 2026-07-13).
+python-sat>=1.8.dev0   # PySAT: SAT solvers (Glucose, MiniSat, Cadical) + CNF tooling
+pytest>=7.0
+matplotlib>=3.8        # E1 plots (e1_plot.py)
