@@ -23,6 +23,7 @@ from e3_regression import (  # noqa: E402
     parse_best_efficiencies,
     pos2023_counter_literals,
 )
+import e3_regression as e3  # noqa: E402
 from amk.encodings import Tree, at_most_k_sequential, new_target_cnf  # noqa: E402
 
 try:
@@ -108,6 +109,50 @@ def test_flawed_recovery_reproduces_published_eff_d2_exhaustive():
         from amk.metrics import coverage_hw_by_profile
         true = coverage_hw_by_profile(Tree(levels, m), 20, 9, [0, 0])
         assert true["coverage"] < cov / tot
+
+
+# --- archived samples and the repository-only sweep ---------------------------
+
+samples_only = pytest.mark.skipif(not e3.SAMPLE_DIR.exists(),
+                                  reason="ref/ archived samples absent")
+
+
+@ref_only
+@samples_only
+def test_archived_samples_reproduce_a_sampled_published_value():
+    # (8,30): the source sampled (space > 1e6). Its archived 1000 draws
+    # give the published efficiency to float32; no seed is needed.
+    rows = parse_best_efficiencies()
+    eff_pub, levels, m, k_top, n_false, n_true = rows[(8, 30)][0]
+    acc, drawn = e3.archived_sample_rate(levels, m, k_top, n_false, n_true)
+    assert (acc, drawn) == (303, 1000)
+    cnf, _ = hw_cnf(30, 8, levels, m)
+    eff = (acc / drawn) * pos2023_counter_literals(30, 8) / cnf.n_literals
+    assert abs(eff - eff_pub) / eff_pub < 1e-6
+    # a configuration the repository archives no samples for
+    assert e3.archived_sample_rate(((2, 5),), 2, 8, 0, 0) is None
+
+
+@ref_only
+@pysat_only
+def test_repository_sweep_n11_to_19_has_no_mismatch():
+    # the 108 sweep entries PoS2023 Fig.6 does not plot: d=1 reproduce,
+    # d=2 are recovered by the judge port, every true value is rederived
+    from collections import Counter
+    rows = e3.nishimura_sweep_rows("glucose3")
+    assert Counter(r["status"] for r in rows) == {
+        "reproduced": 57, "recovered": 51, "rederived": 108}
+    by = {r["item"]: r for r in rows}
+    # d=1: the published value IS the true one
+    for r in rows:
+        if r["status"] == "reproduced":
+            assert by[r["item"] + "-true"]["ours"] == pytest.approx(r["ours"])
+    # d=2: the published value over-states, by up to 15.1x at 5/19
+    worst = max(r["published"] / by[r["item"] + "-true"]["ours"]
+                for r in rows if r["status"] == "recovered")
+    assert worst == pytest.approx(15.1028, abs=1e-3)
+    assert min(r["published"] / by[r["item"] + "-true"]["ours"]
+               for r in rows if r["status"] == "recovered") > 1.0
 
 
 # --- profile counting helper --------------------------------------------------

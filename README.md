@@ -84,7 +84,7 @@ python e2_paths.py                   # full sweep -> results/e2/e2_paths.csv (~3
 python e2_plot.py                    # -> results/e2/e2_paths.png
 ```
 
-`e2_paths.py` compares the canonical 1⃗ → l⃗ opening orders (spec §3:
+`e2_paths.py` compares the canonical 0⃗ → l⃗−1⃗ opening orders (spec §3:
 root-first / leaf-first / uniform-β̂, plus a greedy marginal-efficiency
 path) as polylines in the (literals, coverage) plane, cost-normalized per
 step (Δcoverage/Δliterals). Instances: E1's d ≥ 2 set + transposed shapes
@@ -100,6 +100,7 @@ identity and verifies the full-dial top-edge transparency rule behind it
 python e3_regression.py --list       # section names
 python e3_regression.py              # full table -> results/e3/e3_regression.csv (~2 min)
 python e3_regression.py --skip-slow  # skip the sampled deep-32 row
+python e3_regression.py --only nishimura-sweep   # -> results/e3/e3_sweep.csv
 python e3_secondary.py               # UP-refutes + UNSAT solve times -> results/e3/e3_secondary.csv
 ```
 
@@ -108,12 +109,20 @@ configs of the one generator E(T, k_top, β⃗) — one long-format CSV row per
 (source, item, metric) with a `status` column (`reproduced` / `recovered` /
 `rederived` / `published-sampled` / `u-axis-variant` / `quarantined` /
 `not-regressed`; legend in the module docstring). Highlights: the PoS2023
-Fig.4/§3.1/§3.2 sizes and the Fig.6 efficiency series (his own
-`TheBestEfficiencies.txt` parsed and re-derived — d=1 rows reproduce to
-float32, d≥2 rows recovered via the forensic judge port and re-derived
-truly), and the published tables of the domestic conference papers
+Fig.4/§3.1/§3.2 sizes and the Fig.6 efficiency series (the
+`TheBestEfficiencies.txt` of that paper's repository, parsed and
+re-derived — d=1 rows reproduce to float32, d≥2 rows recovered via the
+forensic judge port and re-derived truly; where that sweep sampled, the
+row's note says whether the sample set archived in the repository
+reproduces the published value, which it does for 9 of the 27 sampled
+points), and the published tables of the domestic conference papers
 [NojiriA14] and [ZaizenA22]. Only publicly disclosed numbers are regressed.
-Exits 1 if any row regresses (`MISMATCH`). `e3_secondary.py` starts the
+Exits 1 if any row regresses (`MISMATCH`). The same repository's sweep
+also holds 108 entries at n = 11..19 that the paper's figure does not
+plot; section `nishimura-sweep` runs them through the same pipeline
+into their own `e3_sweep.csv` (57 reproduced at d=1, 51 recovered at
+d=2, all 108 true values re-derived), outside the regression table.
+`e3_secondary.py` starts the
 plan's secondary-metrics item: `up_refutes_overfull` + over-full UNSAT
 solve times (glucose3/minisat22) per E3 instance and encoding.
 
@@ -172,7 +181,7 @@ completeness on three of four instances.
 |---|---|
 | `cnf.py` | `CNF` container + `VarPool` (targets allocated as 1..n) |
 | `encodings.py` | baselines `pairwise`, `sequential`; family: `hw` (the unified generator, β⃗ public), `approximate` (2×2 cascade), `approximate_hw` (β⃗=0⃗ preset), `fractional_hw` (β⃗=l⃗−1⃗ preset, exact), `fractional` (4-var block); `Tree`, `hw_alignment` |
-| `metrics.py` | `coverage`, `soundness_violations`, `coverage_hw_by_profile` (exact coverage via per-block profiles — the fast path for whole-lattice sweeps), `hw_profile_verdicts` / `profile_verdicts_cnf` (per-profile accept verdicts — the accept-SET view for identity checks), `hw_direct_accepts` (solver-free β⃗=1⃗ judge), `coverage_sampling_approx` / `coverage_sampling_solver` / `coverage_sampling_fpc` (Monte-Carlo; the latter is the FPC × 10-trial protocol), `fpc_samples`, `up_refutes_overfull`, `solve_time`, `report` |
+| `metrics.py` | `coverage`, `soundness_violations`, `coverage_hw_by_profile` (exact coverage via per-block profiles — the fast path for whole-lattice sweeps), `hw_profile_verdicts` / `profile_verdicts_cnf` (per-profile accept verdicts — the accept-SET view for identity checks), `hw_direct_accepts` (solver-free β⃗=0⃗ judge), `coverage_sampling_approx` / `coverage_sampling_solver` / `coverage_sampling_fpc` (Monte-Carlo; the latter is the FPC × 10-trial protocol), `fpc_samples`, `up_refutes_overfull`, `solve_time`, `report` |
 | `cli.py` | `list` / `measure` / `dimacs` |
 | `e1_sweep.py` / `e1_plot.py` | the P4/E1 campaign scripts (top level, next to this README) |
 | `figures_tikz.py` | the paper's vector figures (standalone pgfplots, black-and-white safe); the `*_plot.py` matplotlib scripts are the PNG previews |
@@ -202,7 +211,22 @@ credits in its acknowledgments.
 MIT (see `LICENSE`); copyright Shunji Nishimura. `CITATION.cff` gives the
 preferred citation.
 
-Some regression sections and tests compare against source artifacts that
-are not redistributed here (they belong to other authors). Those sections
-and tests look for a sibling `ref/` directory and skip when it is absent,
-so the suite passes on a fresh clone with a handful of skips.
+## Inputs from the PoS 2023 repository
+
+Two regression sections (`nishimura-fig6`, `nishimura-sweep`) and the
+tests that pin them read files of the public repository of
+[Nishimura2023], which are not copied here: its efficiency sweep
+`TheBestEfficiencies.txt` and its archived random samples
+`SolutionSpaceRateInRandom/`. They are looked for in a `ref/` directory
+next to this repository's root. To fetch them (branch `PoS2023`, commit
+`2886eb6`, about 125 MB):
+
+```bash
+git clone --branch PoS2023 --depth 1 \
+    https://github.com/snisimu/ApproximateAtMostK \
+    ../ref/ApproximateAtMostK-PoS2023
+```
+
+Without that directory the two sections and those tests skip, so the
+suite passes on a fresh clone with a handful of skips; the committed
+CSVs already contain their rows.

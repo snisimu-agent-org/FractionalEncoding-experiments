@@ -115,7 +115,7 @@ def soundness_violations(cnf: CNF, n: int, k: int, *, solver_name: str = "glucos
 
 
 def hw_direct_accepts(tree: Tree, n: int, k: int, trues) -> bool:
-    """Solver-free acceptance judge for E(T, k_top, 1⃗) -- the CORRECT ladder.
+    """Solver-free acceptance judge for E(T, k_top, 0⃗) -- the CORRECT ladder.
 
     Accepts a target assignment (iterable of true target ids in 1..n) iff it
     extends to a model of the Approximate encoding on `tree`. The β⃗ = 0⃗ CNF
@@ -161,7 +161,7 @@ def hw_direct_accepts(tree: Tree, n: int, k: int, trues) -> bool:
 
 
 def approx_coverage_exact(tree: Tree, k_top: int) -> dict:
-    """EXACT coverage of the padding-free E(T, k_top, 1⃗) by dynamic programming.
+    """EXACT coverage of the padding-free E(T, k_top, 0⃗) by dynamic programming.
 
     Uses the ladder of `hw_direct_accepts` (per column the ceiling of its
     child-block count, per node the sum of its columns, accept iff the top

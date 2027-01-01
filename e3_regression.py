@@ -49,10 +49,13 @@ and [ZaizenA22]. Only publicly disclosed numbers are regressed.
 Usage:
     python e3_regression.py                    # full table -> results/e3/
     python e3_regression.py --only nishimura-fig6
+    python e3_regression.py --only nishimura-sweep   # -> e3_sweep.csv
     python e3_regression.py --list             # show section names
     python e3_regression.py --skip-slow        # skip solver-heavy sections
 
-Output: results/e3/e3_regression.csv. Key rows are pinned in
+Output: results/e3/e3_regression.csv, plus results/e3/e3_sweep.csv for
+the source repository's n = 11..19 sweep entries, which the paper's
+figure does not plot (section nishimura-sweep). Key rows are pinned in
 tests/test_e3_regression.py.
 """
 from __future__ import annotations
@@ -81,6 +84,7 @@ from amk.metrics import (
 HERE = Path(__file__).resolve().parent
 REF = HERE.parent / "ref"
 BEST_EFF_FILE = REF / "ApproximateAtMostK-PoS2023" / "TheBestEfficiencies.txt"
+SAMPLE_DIR = REF / "ApproximateAtMostK-PoS2023" / "SolutionSpaceRateInRandom"
 
 FIELDS = ["source", "item", "where", "instance", "config", "metric",
           "published", "ours", "delta", "status", "note", "elapsed_s"]
@@ -173,6 +177,32 @@ def parse_best_efficiencies(path=BEST_EFF_FILE):
                 raise ValueError(f"unparsable line: {line!r}")
             rows[(k, n)] = pairs
     return rows
+
+
+def archived_sample_rate(levels, m, k_top, n_false, n_true,
+                         sample_dir=None):
+    """(accepted, drawn) of the sample set the source repository archives
+    for this configuration, or None when it archives none.
+
+    The sweep's sampling branch appends one line `([true indices],verdict)`
+    per drawn assignment to `SolutionSpaceRateInRandom/<just><config>.txt`
+    and computes its rate from that file, so where the file is the one the
+    sweep used, accepted/drawn reproduces the published value exactly. No
+    seed is recorded; the drawn assignments themselves are the record."""
+    sample_dir = SAMPLE_DIR if sample_dir is None else sample_dir
+    lv = ",".join(f"({h},{w})" for h, w in levels)
+    path = sample_dir / f"False((([{lv}],{m}),{k_top}),({n_false},{n_true})).txt"
+    if not path.exists():
+        return None
+    accepted = drawn = 0
+    with open(path) as f:
+        for line in f:
+            line = line.strip()
+            if not line:
+                continue
+            drawn += 1
+            accepted += line.endswith(",True)")
+    return accepted, drawn
 
 
 # --------------------------------------------------------------------------
@@ -444,14 +474,18 @@ def nishimura_fig5_deep_rows(solver, skip_slow=False):
 # ==========================================================================
 # Section: nishimura-fig6  (published Fig.6 efficiency series, n=10/20/30)
 # ==========================================================================
-def nishimura_fig6_rows(solver, profile_cap=20000, ns=(10, 20, 30)):
+def nishimura_fig6_rows(solver, profile_cap=20000, ns=(10, 20, 30),
+                        prefix="fig6",
+                        where="PoS2023 Fig.6 p.7 / TheBestEfficiencies.txt"):
     """The 51 PUBLISHED rows of Fig.6 = the best-OVERALL column of
     TheBestEfficiencies.txt at n in {10, 20, 30}. The best-MAX-COUNT
-    ("just") column is unpublished raw data — not regressed."""
+    ("just") column is unpublished raw data — not regressed.
+
+    Where the source sampled, the note records whether the sample set
+    archived in its repository reproduces the published value."""
     best = parse_best_efficiencies()
     rows = []
     src = "nishimura2023"
-    where = "PoS2023 Fig.6 p.7 / TheBestEfficiencies.txt"
     for n in ns:
         for k in range(2, n - 1):
             if (k, n) not in best:
@@ -460,7 +494,7 @@ def nishimura_fig6_rows(solver, profile_cap=20000, ns=(10, 20, 30)):
             eff_pub, levels, m, k_top, n_false, n_true = best[(k, n)][0]
             tree = Tree(levels, m)
             d = tree.d
-            item = f"fig6-of{n}-k{k}"
+            item = f"{prefix}-of{n}-k{k}"
             inst = f"{k}/{n}"
             cfg = config_str(levels, m, k, n, [0] * d)
             # alignment must reconstruct his (k_top, n_true, n_false)
@@ -489,6 +523,18 @@ def nishimura_fig6_rows(solver, profile_cap=20000, ns=(10, 20, 30)):
                         f"what he sampled" +
                         ("" if d == 1 else "; d>=2: also flawed-judge "
                                            "QUARANTINED"))
+                arch = archived_sample_rate(levels, m, k_top, n_false,
+                                            n_true)
+                if arch is None:
+                    note += "; archived samples: none for this config"
+                else:
+                    eff_arch = (arch[0] / arch[1]) * ctr / cnf.n_literals
+                    hit = abs(eff_arch - eff_pub) / eff_pub <= FLOAT32_RTOL
+                    note += (f"; archived samples: {arch[0]}/{arch[1]} "
+                             + ("reproduce the published value exactly"
+                                if hit else
+                                f"give {eff_arch:.7g}, not the published "
+                                "value (a different draw)"))
             rows.append(row(src, item, where, inst, cfg, "efficiency",
                             eff_pub, eff_rec, status, note=note))
             # true coverage / efficiency (rederived), where affordable
@@ -512,6 +558,21 @@ def nishimura_fig6_rows(solver, profile_cap=20000, ns=(10, 20, 30)):
                     note=f"true coverage skipped: {npf} profiles > cap "
                          f"{profile_cap} (log: not swept)", t0=t0))
     return rows
+
+
+def nishimura_sweep_rows(solver, profile_cap=20000):
+    """The source repository's sweep at n = 11..19: the 108 best-OVERALL
+    entries of TheBestEfficiencies.txt that PoS2023 Fig.6 does not plot.
+    Repository data, not paper data, so they go to their own CSV
+    (`e3_sweep.csv`) and are not counted in the regression table. Every
+    one is exhaustive on the source side, and n <= 19 is within exact
+    coverage, so each entry gets a reproduced/recovered row and a
+    rederived true value."""
+    return nishimura_fig6_rows(
+        solver, profile_cap=profile_cap, ns=tuple(range(11, 20)),
+        prefix="sweep",
+        where="TheBestEfficiencies.txt (repository only; not plotted "
+              "in PoS2023 Fig.6)")
 
 
 def _real_caps(tree, n):
@@ -726,6 +787,8 @@ SECTIONS = {
         a.solver, skip_slow=a.skip_slow),
     "nishimura-fig6": lambda a: nishimura_fig6_rows(
         a.solver, profile_cap=a.profile_cap),
+    "nishimura-sweep": lambda a: nishimura_sweep_rows(
+        a.solver, profile_cap=a.profile_cap),
     "yonekura": lambda a: yonekura_rows(a.solver),
     "zaizen-a22": lambda a: zaizen_a22_rows(a.solver),
     "nojiri-a14": lambda a: nojiri_a14_rows(),
@@ -751,8 +814,12 @@ def main() -> None:
     # ref/-dependent inputs (publication policy): sections
     # whose SOURCE artifacts live under ref/ skip gracefully when absent,
     # so the public tree runs standalone.
-    requires = {"nishimura-fig6": BEST_EFF_FILE}
+    requires = {"nishimura-fig6": BEST_EFF_FILE,
+                "nishimura-sweep": BEST_EFF_FILE}
+    # sections written to their own CSV instead of the regression table
+    own_csv = {"nishimura-sweep": "e3_sweep.csv"}
     all_rows = []
+    extra_rows = {}
     t0 = time.perf_counter()
     for name, fn in SECTIONS.items():
         if args.only and name not in args.only:
@@ -769,13 +836,23 @@ def main() -> None:
             print(f"  {r['item']:28s} {r['metric']:16s} "
                   f"pub={str(r['published'])[:32]:32s} "
                   f"ours={str(r['ours'])[:24]}{mark}")
-        all_rows.extend(rows)
+        if name in own_csv:
+            extra_rows[own_csv[name]] = rows
+        else:
+            all_rows.extend(rows)
     path = os.path.join(args.out, "e3_regression.csv")
-    with open(path, "w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=FIELDS)
-        w.writeheader()
-        w.writerows(all_rows)
-    bad = [r for r in all_rows if r["status"] == "MISMATCH"]
+    for fname, rows in [("e3_regression.csv", all_rows),
+                        *extra_rows.items()]:
+        if not rows and args.only:
+            continue  # a section run alone leaves the other CSV as is
+        with open(os.path.join(args.out, fname), "w", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=FIELDS)
+            w.writeheader()
+            w.writerows(rows)
+        if fname != "e3_regression.csv":
+            print(f"{len(rows)} rows -> {os.path.join(args.out, fname)}")
+    bad = [r for r in all_rows + sum(extra_rows.values(), [])
+           if r["status"] == "MISMATCH"]
     print(f"\n{len(all_rows)} rows -> {path} "
           f"({time.perf_counter() - t0:.1f}s total); "
           f"{len(bad)} MISMATCH row(s)"
